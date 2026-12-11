@@ -36,6 +36,15 @@ module Jekyll
       [doc.data["title"].to_s, File.basename(source_stem_for(doc)), *aliases].map(&:strip).reject(&:empty?)
     end
 
+    def author_names_for(doc)
+      authors = doc.data["author"]
+      authors = [authors] unless authors.is_a?(Array)
+      authors.map do |author|
+        name = author.is_a?(Hash) ? author["name"] : author
+        name.to_s.gsub(WIKI_LINK_PATTERN) { Regexp.last_match(1).split("|", 2).last }.strip
+      end.reject(&:empty?)
+    end
+
     def note_index(site)
       return site.config["obsidian_note_index"] if site.config.key?("obsidian_note_index")
 
@@ -314,6 +323,7 @@ end
 Jekyll::Hooks.register :documents, :pre_render do |doc|
   next unless doc.collection.label == "posts"
 
+  doc.data["author_names"] = Jekyll::ObsidianCompat.author_names_for(doc)
   doc.content = Jekyll::ObsidianCompat.expand_highlights(doc.content)
   doc.content = Jekyll::ObsidianCompat.transform_wiki_syntax(doc, doc.content)
   doc.content = Jekyll::ObsidianCompat.expand_callouts(doc.content)
